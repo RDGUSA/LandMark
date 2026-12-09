@@ -949,6 +949,14 @@ public partial class MainWindow : Window
 
     private void SetEditorZoom(double fontSize) => Editor.FontSize = Math.Clamp(fontSize, 8, 36);
 
+    /// <summary>
+    /// View › Always on Top and Ctrl+Shift+T. Keeps this window above other apps' windows, to read a document while
+    /// working in another program. Each window has its own setting, and it isn't saved: a new window opens normally.
+    /// Its dialogs, which this window owns, still open above it. The pin button and the menu check are bound to
+    /// Topmost, so they follow whichever of the three changed it.
+    /// </summary>
+    private void ToggleTopmost_Executed(object sender, ExecutedRoutedEventArgs e) => Topmost = !Topmost;
+
     // ---- Format menu ----
 
     private void FormatMenu_SubmenuOpened(object sender, RoutedEventArgs e)

@@ -34,6 +34,7 @@
         <CommandBinding Command="local:AppCommands.ZoomIn" Executed="ZoomIn_Executed"/>
         <CommandBinding Command="local:AppCommands.ZoomOut" Executed="ZoomOut_Executed"/>
         <CommandBinding Command="local:AppCommands.ZoomReset" Executed="ZoomReset_Executed"/>
+        <CommandBinding Command="local:AppCommands.ToggleTopmost" Executed="ToggleTopmost_Executed"/>
         <CommandBinding Command="local:AppCommands.CustomizeStyles" Executed="CustomizeStyles_Executed"/>
         <CommandBinding Command="local:AppCommands.SetDefaultStyle" Executed="SetDefaultStyle_Executed"/>
         <CommandBinding Command="local:AppCommands.ToggleCheatSheet" Executed="ToggleCheatSheet_Executed"/>
@@ -164,6 +165,49 @@
             </Setter>
         </Style>
 
+        <!-- Always on Top pin at the right end of the menu bar: an outline pin when off, a filled pin on a tint when
+             on. Drawn like the menu bar's File/Edit/View headers so it reads as part of that bar. Not focusable, so
+             clicking it leaves the caret where it was; the keyboard has View › Always on Top and Ctrl+Shift+T. -->
+        <Style x:Key="PinButton" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+            <Setter Property="Padding" Value="7,4"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Highlight" CornerRadius="4" Opacity="0"
+                                    Background="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            <TextBlock x:Name="Glyph" Style="{StaticResource Icon}" Text="&#xE718;" Margin="{TemplateBinding Padding}"
+                                       Foreground="{TemplateBinding Foreground}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Highlight" Property="Opacity" Value="0.12"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Glyph" Property="Text" Value="&#xE842;"/>
+                                <Setter TargetName="Highlight" Property="Opacity" Value="0.16"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True"/>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Highlight" Property="Opacity" Value="0.22"/>
+                            </MultiTrigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Highlight" Property="Opacity" Value="0.26"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
@@ -202,206 +246,221 @@
     </Window.Resources>
 
     <DockPanel>
-        <Menu DockPanel.Dock="Top" Margin="6,2,6,0" Background="Transparent">
-            <!-- Compact File/Edit/View headers. The Fluent template hard-codes tall padding, so these get their own
-                 template; the drop-down items inside keep the Fluent style. -->
-            <Menu.ItemContainerStyle>
-                <Style TargetType="MenuItem">
-                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
-                    <Setter Property="FontSize" Value="13"/>
-                    <Setter Property="Padding" Value="8,3"/>
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="MenuItem">
-                                <Grid>
-                                    <!-- Highlight = the theme's text color at low opacity, so it reads in light and dark mode. -->
-                                    <Border x:Name="Highlight" CornerRadius="4" Opacity="0"
-                                            Background="{DynamicResource TextFillColorPrimaryBrush}"/>
-                                    <Border x:Name="Chip" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <!-- Follows Windows' menu animation setting (None when animations are off). -->
-                                    <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="2" AllowsTransparency="True"
-                                           Focusable="False" PopupAnimation="{DynamicResource {x:Static SystemParameters.MenuPopupAnimationKey}}"
-                                           IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
-                                        <Border Margin="0,0,12,12" Padding="4" CornerRadius="8" BorderThickness="1"
-                                                Grid.IsSharedSizeScope="True"
-                                                Background="{DynamicResource FlyoutBackground}"
-                                                BorderBrush="{DynamicResource FlyoutBorderBrush}"
-                                                Effect="{DynamicResource FlyoutShadow}">
-                                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
-                                                            KeyboardNavigation.TabNavigation="Cycle"/>
+        <!-- Menu bar, with the Always on Top pin at its right end. The pin is bound straight to the window's Topmost
+             rather than running the command, so a screen reader's toggle changes the window too, not just the pin. -->
+        <DockPanel DockPanel.Dock="Top">
+            <ToggleButton DockPanel.Dock="Right" Style="{StaticResource PinButton}" Margin="0,2,12,0"
+                          IsChecked="{Binding Topmost, RelativeSource={RelativeSource AncestorType=Window}}"
+                          AutomationProperties.Name="Always on Top"
+                          ToolTip="Always on top: keep this window above other apps while you work in them (Ctrl+Shift+T)"/>
+            <Menu Margin="6,2,6,0" Background="Transparent">
+                <!-- Compact File/Edit/View headers. The Fluent template hard-codes tall padding, so these get their own
+                     template; the drop-down items inside keep the Fluent style. -->
+                <Menu.ItemContainerStyle>
+                    <Style TargetType="MenuItem">
+                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                        <Setter Property="FontSize" Value="13"/>
+                        <Setter Property="Padding" Value="8,3"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="MenuItem">
+                                    <Grid>
+                                        <!-- Highlight = the theme's text color at low opacity, so it reads in light and dark mode. -->
+                                        <Border x:Name="Highlight" CornerRadius="4" Opacity="0"
+                                                Background="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                        <Border x:Name="Chip" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
                                         </Border>
-                                    </Popup>
-                                </Grid>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsHighlighted" Value="True">
-                                        <Setter TargetName="Highlight" Property="Opacity" Value="0.12"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-                                    </Trigger>
-                                    <Trigger Property="IsSubmenuOpen" Value="True">
-                                        <Setter TargetName="Highlight" Property="Opacity" Value="0.16"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </Menu.ItemContainerStyle>
-            <MenuItem x:Name="FileMenu" Header="_File" SubmenuOpened="FileMenu_SubmenuOpened">
-                <MenuItem Header="_New" Command="ApplicationCommands.New">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xEA1A;"/></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="_Open…" Command="ApplicationCommands.Open">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE838;"/></MenuItem.Icon>
-                </MenuItem>
-                <!-- The file list above the separator is rebuilt each time the File menu opens. -->
-                <MenuItem x:Name="RecentMenu" Header="Open _Recent">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE81C;"/></MenuItem.Icon>
-                    <Separator x:Name="RecentListSeparator"/>
-                    <MenuItem Header="_Clear Recent Files" Click="ClearRecentFiles_Click"/>
-                </MenuItem>
-                <Separator/>
-                <MenuItem Header="_Save" Command="ApplicationCommands.Save">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE74E;"/></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Save _As…" Command="ApplicationCommands.SaveAs" InputGestureText="Ctrl+Shift+S">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE792;"/></MenuItem.Icon>
-                </MenuItem>
-                <Separator/>
-                <MenuItem Header="Show in Fi_le Explorer" Command="local:AppCommands.ShowInExplorer"
-                          ToolTip="Open the folder containing this document">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;"/></MenuItem.Icon>
-                </MenuItem>
-                <Separator/>
-                <MenuItem Header="_Export">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8E5;"/></MenuItem.Icon>
-                    <MenuItem Header="P_DF Document" Tag=".pdf" Style="{StaticResource ExportItem}" Command="local:AppCommands.ExportPdf">
-                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xEA90;"/></MenuItem.Icon>
+                                        <!-- Follows Windows' menu animation setting (None when animations are off). -->
+                                        <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="2" AllowsTransparency="True"
+                                               Focusable="False" PopupAnimation="{DynamicResource {x:Static SystemParameters.MenuPopupAnimationKey}}"
+                                               IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                                            <Border Margin="0,0,12,12" Padding="4" CornerRadius="8" BorderThickness="1"
+                                                    Grid.IsSharedSizeScope="True"
+                                                    Background="{DynamicResource FlyoutBackground}"
+                                                    BorderBrush="{DynamicResource FlyoutBorderBrush}"
+                                                    Effect="{DynamicResource FlyoutShadow}">
+                                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
+                                                                KeyboardNavigation.TabNavigation="Cycle"/>
+                                            </Border>
+                                        </Popup>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsHighlighted" Value="True">
+                                            <Setter TargetName="Highlight" Property="Opacity" Value="0.12"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSubmenuOpen" Value="True">
+                                            <Setter TargetName="Highlight" Property="Opacity" Value="0.16"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Menu.ItemContainerStyle>
+                <MenuItem x:Name="FileMenu" Header="_File" SubmenuOpened="FileMenu_SubmenuOpened">
+                    <MenuItem Header="_New" Command="ApplicationCommands.New">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xEA1A;"/></MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="_Word Document" Tag=".docx" Style="{StaticResource ExportItem}" Command="local:AppCommands.ExportDocx">
-                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xF56E;"/></MenuItem.Icon>
+                    <MenuItem Header="_Open…" Command="ApplicationCommands.Open">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE838;"/></MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="_Plain Text" Tag=".txt" Style="{StaticResource ExportItem}" Command="local:AppCommands.ExportText">
+                    <!-- The file list above the separator is rebuilt each time the File menu opens. -->
+                    <MenuItem x:Name="RecentMenu" Header="Open _Recent">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE81C;"/></MenuItem.Icon>
+                        <Separator x:Name="RecentListSeparator"/>
+                        <MenuItem Header="_Clear Recent Files" Click="ClearRecentFiles_Click"/>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="_Save" Command="ApplicationCommands.Save">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE74E;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Save _As…" Command="ApplicationCommands.SaveAs" InputGestureText="Ctrl+Shift+S">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE792;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="Show in Fi_le Explorer" Command="local:AppCommands.ShowInExplorer"
+                              ToolTip="Open the folder containing this document">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="_Export">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8E5;"/></MenuItem.Icon>
+                        <MenuItem Header="P_DF Document" Tag=".pdf" Style="{StaticResource ExportItem}" Command="local:AppCommands.ExportPdf">
+                            <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xEA90;"/></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="_Word Document" Tag=".docx" Style="{StaticResource ExportItem}" Command="local:AppCommands.ExportDocx">
+                            <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xF56E;"/></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="_Plain Text" Tag=".txt" Style="{StaticResource ExportItem}" Command="local:AppCommands.ExportText">
+                            <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8E4;"/></MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="E_xit" Command="local:AppCommands.Exit" InputGestureText="Alt+F4">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE894;"/></MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_Edit">
+                    <MenuItem Header="_Undo" Command="ApplicationCommands.Undo" CommandTarget="{Binding ElementName=Editor}">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE7A7;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Redo" Command="ApplicationCommands.Redo" CommandTarget="{Binding ElementName=Editor}">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE7A6;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="Cu_t" Command="ApplicationCommands.Cut" CommandTarget="{Binding ElementName=Editor}">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8C6;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Copy" Command="ApplicationCommands.Copy" CommandTarget="{Binding ElementName=Editor}">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Paste" Command="ApplicationCommands.Paste" CommandTarget="{Binding ElementName=Editor}">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE77F;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="Select _All" Command="ApplicationCommands.SelectAll" CommandTarget="{Binding ElementName=Editor}">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8B3;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <!-- Work from either pane: they search the Markdown, and show the matches in the editor or the preview. -->
+                    <MenuItem Header="_Find…" Command="local:AppCommands.Find">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE721;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Find _Next" Command="local:AppCommands.FindNext"/>
+                    <MenuItem Header="Find Pre_vious" Command="local:AppCommands.FindPrevious"/>
+                    <MenuItem Header="Rep_lace…" Command="local:AppCommands.Replace">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8AB;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="Copy for _Email" Command="local:AppCommands.CopyForEmail">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE715;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Copy as Plain Te_xt" Command="local:AppCommands.CopyPlainText">
                         <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8E4;"/></MenuItem.Icon>
                     </MenuItem>
                 </MenuItem>
-                <Separator/>
-                <MenuItem Header="E_xit" Command="local:AppCommands.Exit" InputGestureText="Alt+F4">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE894;"/></MenuItem.Icon>
-                </MenuItem>
-            </MenuItem>
 
-            <MenuItem Header="_Edit">
-                <MenuItem Header="_Undo" Command="ApplicationCommands.Undo" CommandTarget="{Binding ElementName=Editor}">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE7A7;"/></MenuItem.Icon>
+                <MenuItem Header="_View">
+                    <!-- IsCheckable reserves room for the check mark (see MenuLeafTemplate); the handlers set IsChecked. -->
+                    <MenuItem x:Name="OutlineItem" Header="_Outline" Command="local:AppCommands.ToggleOutline" IsCheckable="True"
+                              ToolTip="List the document's headings on the left; click one to go to it">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8A4;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="CheatSheetItem" Header="_Markdown Cheat Sheet" Command="local:AppCommands.ToggleCheatSheet" IsCheckable="True"
+                              ToolTip="Explain each Markdown symbol in a panel on the right; click an example to insert it">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE897;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem x:Name="EditorOnlyItem" Header="_Editor Only" Command="local:AppCommands.EditorOnlyView" IsCheckable="True"/>
+                    <MenuItem x:Name="SplitItem" Header="_Split" Command="local:AppCommands.SplitView" IsCheckable="True" IsChecked="True"/>
+                    <MenuItem x:Name="PreviewOnlyItem" Header="_Preview Only" Command="local:AppCommands.PreviewOnlyView" IsCheckable="True"/>
+                    <Separator/>
+                    <MenuItem x:Name="WordWrapItem" Header="_Word Wrap" Command="local:AppCommands.ToggleWordWrap" IsCheckable="True" IsChecked="True"/>
+                    <MenuItem x:Name="SyntaxColorsItem" Header="Syntax _Colors" Command="local:AppCommands.ToggleSyntaxColors" IsCheckable="True"
+                              ToolTip="Color headings, lists, code, links and other Markdown in the editor"/>
+                    <Separator/>
+                    <MenuItem Header="Zoom _In" Command="local:AppCommands.ZoomIn">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8A3;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Zoom _Out" Command="local:AppCommands.ZoomOut">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE71F;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Reset Zoom" Command="local:AppCommands.ZoomReset">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE71E;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <!-- One-way: the click's own check flip is replaced by the command's result as soon as it runs. -->
+                    <MenuItem Header="Always on _Top" Command="local:AppCommands.ToggleTopmost" IsCheckable="True"
+                              IsChecked="{Binding Topmost, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
+                              ToolTip="Keep this window above other apps while you work in them. Also the pin at the right of the menu bar">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE718;"/></MenuItem.Icon>
+                    </MenuItem>
                 </MenuItem>
-                <MenuItem Header="_Redo" Command="ApplicationCommands.Redo" CommandTarget="{Binding ElementName=Editor}">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE7A6;"/></MenuItem.Icon>
-                </MenuItem>
-                <Separator/>
-                <MenuItem Header="Cu_t" Command="ApplicationCommands.Cut" CommandTarget="{Binding ElementName=Editor}">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8C6;"/></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="_Copy" Command="ApplicationCommands.Copy" CommandTarget="{Binding ElementName=Editor}">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;"/></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="_Paste" Command="ApplicationCommands.Paste" CommandTarget="{Binding ElementName=Editor}">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE77F;"/></MenuItem.Icon>
-                </MenuItem>
-                <Separator/>
-                <MenuItem Header="Select _All" Command="ApplicationCommands.SelectAll" CommandTarget="{Binding ElementName=Editor}">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8B3;"/></MenuItem.Icon>
-                </MenuItem>
-                <Separator/>
-                <!-- Work from either pane: they search the Markdown, and show the matches in the editor or the preview. -->
-                <MenuItem Header="_Find…" Command="local:AppCommands.Find">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE721;"/></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Find _Next" Command="local:AppCommands.FindNext"/>
-                <MenuItem Header="Find Pre_vious" Command="local:AppCommands.FindPrevious"/>
-                <MenuItem Header="Rep_lace…" Command="local:AppCommands.Replace">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8AB;"/></MenuItem.Icon>
-                </MenuItem>
-                <Separator/>
-                <MenuItem Header="Copy for _Email" Command="local:AppCommands.CopyForEmail">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE715;"/></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Copy as Plain Te_xt" Command="local:AppCommands.CopyPlainText">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8E4;"/></MenuItem.Icon>
-                </MenuItem>
-            </MenuItem>
 
-            <MenuItem Header="_View">
-                <!-- IsCheckable reserves room for the check mark (see MenuLeafTemplate); the handlers set IsChecked. -->
-                <MenuItem x:Name="OutlineItem" Header="_Outline" Command="local:AppCommands.ToggleOutline" IsCheckable="True"
-                          ToolTip="List the document's headings on the left; click one to go to it">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8A4;"/></MenuItem.Icon>
+                <!-- The style list above the separator is rebuilt each time the menu opens. -->
+                <MenuItem x:Name="FormatMenu" Header="F_ormat" SubmenuOpened="FormatMenu_SubmenuOpened">
+                    <Separator x:Name="StyleListSeparator"/>
+                    <MenuItem Header="_Customize Styles…" Command="local:AppCommands.CustomizeStyles">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE790;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Set Current Style as _Default" Command="local:AppCommands.SetDefaultStyle">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE734;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <!-- Page setup for PDF and DOCX export. -->
+                    <MenuItem Header="Page _Margins">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xF574;"/></MenuItem.Icon>
+                        <MenuItem x:Name="MarginsNarrowItem" Header="_Narrow (0.25&quot;)" Tag="Narrow" IsCheckable="True" Click="Margins_Click"
+                                  ToolTip="0.25 inch on every side. Fine on screen; some printers can't print that close to the edge"/>
+                        <MenuItem x:Name="MarginsWideItem" Header="_Wide (1&quot;)" Tag="Wide" IsCheckable="True" Click="Margins_Click"
+                                  ToolTip="1 inch on every side, for PDF and DOCX export"/>
+                    </MenuItem>
+                    <!-- The app's own look, separate from the document styles above. -->
+                    <MenuItem Header="App _Theme">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE706;"/></MenuItem.Icon>
+                        <MenuItem x:Name="ThemeSystemItem" Header="_System" Tag="System" IsCheckable="True" Click="Theme_Click"
+                                  ToolTip="Follow the Windows light/dark setting"/>
+                        <MenuItem x:Name="ThemeLightItem" Header="_Light" Tag="Light" IsCheckable="True" Click="Theme_Click"/>
+                        <MenuItem x:Name="ThemeDarkItem" Header="_Dark" Tag="Dark" IsCheckable="True" Click="Theme_Click"/>
+                    </MenuItem>
                 </MenuItem>
-                <MenuItem x:Name="CheatSheetItem" Header="_Markdown Cheat Sheet" Command="local:AppCommands.ToggleCheatSheet" IsCheckable="True"
-                          ToolTip="Explain each Markdown symbol in a panel on the right; click an example to insert it">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE897;"/></MenuItem.Icon>
-                </MenuItem>
-                <Separator/>
-                <MenuItem x:Name="EditorOnlyItem" Header="_Editor Only" Command="local:AppCommands.EditorOnlyView" IsCheckable="True"/>
-                <MenuItem x:Name="SplitItem" Header="_Split" Command="local:AppCommands.SplitView" IsCheckable="True" IsChecked="True"/>
-                <MenuItem x:Name="PreviewOnlyItem" Header="_Preview Only" Command="local:AppCommands.PreviewOnlyView" IsCheckable="True"/>
-                <Separator/>
-                <MenuItem x:Name="WordWrapItem" Header="_Word Wrap" Command="local:AppCommands.ToggleWordWrap" IsCheckable="True" IsChecked="True"/>
-                <MenuItem x:Name="SyntaxColorsItem" Header="Syntax _Colors" Command="local:AppCommands.ToggleSyntaxColors" IsCheckable="True"
-                          ToolTip="Color headings, lists, code, links and other Markdown in the editor"/>
-                <Separator/>
-                <MenuItem Header="Zoom _In" Command="local:AppCommands.ZoomIn">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE8A3;"/></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Zoom _Out" Command="local:AppCommands.ZoomOut">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE71F;"/></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="_Reset Zoom" Command="local:AppCommands.ZoomReset">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE71E;"/></MenuItem.Icon>
-                </MenuItem>
-            </MenuItem>
 
-            <!-- The style list above the separator is rebuilt each time the menu opens. -->
-            <MenuItem x:Name="FormatMenu" Header="F_ormat" SubmenuOpened="FormatMenu_SubmenuOpened">
-                <Separator x:Name="StyleListSeparator"/>
-                <MenuItem Header="_Customize Styles…" Command="local:AppCommands.CustomizeStyles">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE790;"/></MenuItem.Icon>
+                <MenuItem Header="_Help">
+                    <MenuItem Header="_Open .md Files with LandMark…" Click="FileAssociation_Click"
+                              ToolTip="Register LandMark with Windows so double-clicking a Markdown file opens it here">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE7AC;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="_About LandMark" Command="local:AppCommands.About">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE946;"/></MenuItem.Icon>
+                    </MenuItem>
                 </MenuItem>
-                <MenuItem Header="Set Current Style as _Default" Command="local:AppCommands.SetDefaultStyle">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE734;"/></MenuItem.Icon>
-                </MenuItem>
-                <Separator/>
-                <!-- Page setup for PDF and DOCX export. -->
-                <MenuItem Header="Page _Margins">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xF574;"/></MenuItem.Icon>
-                    <MenuItem x:Name="MarginsNarrowItem" Header="_Narrow (0.25&quot;)" Tag="Narrow" IsCheckable="True" Click="Margins_Click"
-                              ToolTip="0.25 inch on every side. Fine on screen; some printers can't print that close to the edge"/>
-                    <MenuItem x:Name="MarginsWideItem" Header="_Wide (1&quot;)" Tag="Wide" IsCheckable="True" Click="Margins_Click"
-                              ToolTip="1 inch on every side, for PDF and DOCX export"/>
-                </MenuItem>
-                <!-- The app's own look, separate from the document styles above. -->
-                <MenuItem Header="App _Theme">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE706;"/></MenuItem.Icon>
-                    <MenuItem x:Name="ThemeSystemItem" Header="_System" Tag="System" IsCheckable="True" Click="Theme_Click"
-                              ToolTip="Follow the Windows light/dark setting"/>
-                    <MenuItem x:Name="ThemeLightItem" Header="_Light" Tag="Light" IsCheckable="True" Click="Theme_Click"/>
-                    <MenuItem x:Name="ThemeDarkItem" Header="_Dark" Tag="Dark" IsCheckable="True" Click="Theme_Click"/>
-                </MenuItem>
-            </MenuItem>
-
-            <MenuItem Header="_Help">
-                <MenuItem Header="_Open .md Files with LandMark…" Click="FileAssociation_Click"
-                          ToolTip="Register LandMark with Windows so double-clicking a Markdown file opens it here">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE7AC;"/></MenuItem.Icon>
-                </MenuItem>
-                <Separator/>
-                <MenuItem Header="_About LandMark" Command="local:AppCommands.About">
-                    <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE946;"/></MenuItem.Icon>
-                </MenuItem>
-            </MenuItem>
-        </Menu>
+            </Menu>
+        </DockPanel>
 
         <!-- Footer -->
         <DockPanel DockPanel.Dock="Bottom" Margin="18,6,18,8">

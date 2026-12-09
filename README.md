@@ -160,6 +160,7 @@ HTML tags typed into the text are left out, except `<br>` for a line break.
 | **Word Wrap** | <kbd>Alt</kbd>+<kbd>Z</kbd> | Wraps long lines in the editor to fit the pane, or lets them run off to the right. |
 | **Syntax Colors** | View › Syntax Colors | Colors the Markdown like code in a programming editor. The colors follow the app theme. On by default. |
 | **Zoom** | <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> / <kbd>Ctrl</kbd>+<kbd>0</kbd> | Makes the editor text bigger or smaller, or back to normal. |
+| **Always on Top** | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | Keeps the window above other apps, so you can read a document while you work in another program. The pin at the right end of the menu bar does the same, and is filled while it's on. Each window has its own setting, and a new window starts with it off. |
 
 ## Find and Replace
 
@@ -409,6 +410,7 @@ The colored button is the main choice, and <kbd>Enter</kbd> usually presses it. 
 | Outline | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> | Match case | <kbd>Alt</kbd>+<kbd>C</kbd> |
 | Word Wrap | <kbd>Alt</kbd>+<kbd>Z</kbd> | Whole words only | <kbd>Alt</kbd>+<kbd>W</kbd> |
 | Zoom in / out / reset | <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | Close the Find bar | <kbd>Esc</kbd> |
+| Always on Top | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | | |
 
 ## Settings and Other PCs
 
