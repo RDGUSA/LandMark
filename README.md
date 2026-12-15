@@ -97,7 +97,8 @@ Here's a document with the Outline open, an unsaved edit, and a change made by a
 
 ![The LandMark window: an Outline panel on the left, the Markdown editor in the middle and the formatted preview on the right, with a status bar along the bottom. Numbered markers point out each part.](docs/images/landmark-window.png)
 
-1. **Menus.** File, Edit, View, Format and Help. Every command shows its keyboard shortcut.
+1. **Menus.** File, Edit, View, Format and Help. Every command shows its keyboard shortcut. The pin at the right end
+   keeps the window above other apps.
 2. **Outline** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>). The document's headings; click one to go to it. The
    heading you're working under is highlighted.
 3. **Markdown editor.** Where you type. Double-click the word *Markdown* to show only the editor; double-click again
