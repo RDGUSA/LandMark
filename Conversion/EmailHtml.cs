@@ -67,6 +67,9 @@ public static class EmailHtml
     private const string PreviewScript =
         "var lastLine=-1,lastShow=false,userAt=0;" +
         "function setContent(html){userAt=0;document.body.innerHTML=html;}" +
+        // Images that changed on disk: urls maps the URL in the page to the new one. Only those are touched.
+        "function swapImages(urls){Array.prototype.forEach.call(document.images,function(i){" +
+        "var u=urls[i.getAttribute('src')];if(u)i.src=u;});}" +
         "function setPageFont(font){var s=document.getElementById('page-font');" +
         "if(!s){s=document.createElement('style');s.id='page-font';document.head.appendChild(s);}" +
         "s.textContent='@page{@bottom-center{font-family:'+font+';}}';}" +
@@ -93,6 +96,8 @@ public static class EmailHtml
         "function report(){var b=lastShow?rowBox(lastLine):null;" +
         "post({type:'marker',top:b?b.top:0,height:b?b.height:0,visible:!!b," +
         "viewport:document.documentElement.clientHeight});}" +
+        // An image that has just loaded pushes down what's below it, so the marked line may have moved.
+        "document.addEventListener('load',function(e){if(e.target.tagName=='IMG')report();},true);" +
         // Marks a line without scrolling: the user clicked it here, so the page is already in the right place.
         "function markLine(line){lastLine=line;lastShow=true;report();}" +
         // The (fractional) source line at page position y: between the tagged blocks above and below it.

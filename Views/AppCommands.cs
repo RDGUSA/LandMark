@@ -32,6 +32,7 @@ public static class AppCommands
     public static readonly RoutedUICommand ZoomIn = Create("Zoom In", nameof(ZoomIn), new KeyGesture(Key.OemPlus, ModifierKeys.Control, "Ctrl++"));
     public static readonly RoutedUICommand ZoomOut = Create("Zoom Out", nameof(ZoomOut), new KeyGesture(Key.OemMinus, ModifierKeys.Control, "Ctrl+-"));
     public static readonly RoutedUICommand ZoomReset = Create("Reset Zoom", nameof(ZoomReset), new KeyGesture(Key.D0, ModifierKeys.Control, "Ctrl+0"));
+    public static readonly RoutedUICommand Refresh = Create("Refresh", nameof(Refresh), new KeyGesture(Key.F5));
     public static readonly RoutedUICommand ToggleTopmost = Create("Always on Top", nameof(ToggleTopmost),
         new KeyGesture(Key.T, ModifierKeys.Control | ModifierKeys.Shift));
 

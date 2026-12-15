@@ -111,7 +111,8 @@ Here's a document with the Outline open, an unsaved edit, and a change made by a
    to scan.
 7. **Line marker** <img src="docs/images/symbol-line-marker.png" width="16" alt="red bar">. The red bar beside the
    preview shows where the editor's cursor line is in the document.
-8. **Preview**, with the word count and the document's style. Double-click *Preview* to show only the preview.
+8. **Preview**, with a refresh button <img src="docs/images/symbol-refresh.png" width="16" alt="refresh">, the word
+   count and the document's style. Double-click *Preview* to show only the preview.
 9. **Status bar.** The file's full path, with its own unsaved dot. Right-click the path to copy it. Short confirmations
    appear here for a few seconds.
 10. **RDG ellipsis.** The RDG Planning & Design mark.
@@ -160,6 +161,7 @@ HTML tags typed into the text are left out, except `<br>` for a line break.
 | **Word Wrap** | <kbd>Alt</kbd>+<kbd>Z</kbd> | Wraps long lines in the editor to fit the pane, or lets them run off to the right. |
 | **Syntax Colors** | View › Syntax Colors | Colors the Markdown like code in a programming editor. The colors follow the app theme. On by default. |
 | **Zoom** | <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> / <kbd>Ctrl</kbd>+<kbd>0</kbd> | Makes the editor text bigger or smaller, or back to normal. |
+| **Refresh** | <kbd>F5</kbd> | Looks at the document and all of its images on disk again, and redraws the preview. The button at the top of the Preview pane does the same. LandMark notices most changes by itself, so this is for when it hasn't, as can happen on some network drives. If the document changed and you have unsaved changes, it asks before replacing anything. |
 | **Always on Top** | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | Keeps the window above other apps, so you can read a document while you work in another program. The pin at the right end of the menu bar does the same, and is filled while it's on. Each window has its own setting, and a new window starts with it off. |
 
 ## Find and Replace
@@ -219,6 +221,10 @@ side. Narrow is fine on screen, but some printers can't print that close to the 
 
 Write `![Site plan](images/site-plan.png)` to show a picture. A path like that one is relative to the document's
 folder, so a new document needs saving first. A full path such as `C:\Projects\photo.jpg` works too.
+
+You can write the path before the picture exists. It shows as a broken image until you put the file there, and then
+appears by itself within a few seconds. Replacing or deleting a picture updates the preview the same way. Refresh
+(<kbd>F5</kbd>) checks right away, and the status bar says if any pictures weren't found.
 
 ## Styles and the App Theme
 
@@ -322,6 +328,7 @@ The text stays open and counts as unsaved. The status bar adds *(deleted or move
 |:---:|---|---|
 | <img src="docs/images/symbol-dot.png" width="20" alt="yellow dot"> | Beside the file name, and beside the path in the status bar | Unsaved changes. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save. It also shows when the file was deleted or moved, because the text then only exists in LandMark. |
 | <img src="docs/images/symbol-reload.png" width="20" alt="reload"> | Markdown header (Preview header in Preview Only) | The file was changed outside LandMark. Click to reload it. |
+| <img src="docs/images/symbol-refresh.png" width="20" alt="refresh"> | Preview header | Click to check the document and its images on disk again (<kbd>F5</kbd>). In Preview Only, the yellow reload button takes its place when the file has changed. |
 | <img src="docs/images/symbol-merge.png" width="20" alt="merge"> | Beside the reload button | The file was changed outside LandMark and you have unsaved changes. Click to merge the two. |
 | <img src="docs/images/symbol-line-marker.png" width="20" alt="red bar"> | Left edge of the preview, in Split view | Where the editor's cursor line is in the preview. |
 | yellow / orange | Preview, while Find is open | Every match in yellow, and the current match in orange. |
@@ -361,6 +368,7 @@ Short confirmations replace the file path for about four seconds.
 | Replaced *n* matches | After Replace All. |
 | Nothing to replace: "*text*" wasn't found | Replace All found no matches. |
 | Reloaded *name* | After a reload. If you had unsaved changes, it adds that <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings them back. |
+| Refreshed *name* | After Refresh. It adds *Image not found: path*, or how many weren't found, if the document has pictures that aren't there. |
 | Merged the changes to *name* with yours. Ctrl+Z undoes the merge. | After a merge with no lines to choose. |
 | Link target not found: *path* | A link in the preview points to a file or folder that doesn't exist. |
 | Save the document first: relative links start from its folder | A relative link in a new, unsaved document. |
@@ -410,7 +418,7 @@ The colored button is the main choice, and <kbd>Enter</kbd> usually presses it. 
 | Outline | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> | Match case | <kbd>Alt</kbd>+<kbd>C</kbd> |
 | Word Wrap | <kbd>Alt</kbd>+<kbd>Z</kbd> | Whole words only | <kbd>Alt</kbd>+<kbd>W</kbd> |
 | Zoom in / out / reset | <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | Close the Find bar | <kbd>Esc</kbd> |
-| Always on Top | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | | |
+| Always on Top | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | Refresh | <kbd>F5</kbd> |
 
 ## Settings and Other PCs
 

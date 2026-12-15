@@ -364,7 +364,7 @@
         <li><div><strong>Unsaved dot and file name</strong> <span class="dot"></span>. The dot means there are changes you haven't saved. Point at the name to see the full path.</div></li>
         <li><div><strong>Syntax colors.</strong> Headings, lists, bold, code, links and quotes each get their own color, so the Markdown is easy to scan.</div></li>
         <li><div><strong>Line marker</strong> <span class="line-marker" style="height:16px;vertical-align:-3px"></span>. The red bar beside the preview shows where the editor's cursor line is in the document.</div></li>
-        <li><div><strong>Preview</strong>, with the word count and the document's style. Double-click <em>Preview</em> to show only the preview.</div></li>
+        <li><div><strong>Preview</strong>, with a refresh button <span class="g" style="font-size:17px">&#xE72C;</span>, the word count and the document's style. Double-click <em>Preview</em> to show only the preview.</div></li>
         <li><div><strong>Status bar.</strong> The file's full path, with its own unsaved dot. Right-click the path to copy it. Short confirmations appear here for a few seconds.</div></li>
         <li><div><strong>RDG ellipsis.</strong> The RDG Planning &amp; Design mark.</div></li>
       </ol>
@@ -419,6 +419,7 @@
           <tr><td><strong>Word Wrap</strong></td><td class="nowrap"><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Wraps long lines in the editor to fit the pane, or lets them run off to the right.</td></tr>
           <tr><td><strong>Syntax Colors</strong></td><td><span class="menu">View › Syntax Colors</span></td><td>Colors the Markdown like code in a programming editor. The colors follow the app theme. On by default.</td></tr>
           <tr><td><strong>Zoom</strong></td><td class="nowrap"><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> / <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Makes the editor text bigger or smaller, or back to normal.</td></tr>
+          <tr><td><strong>Refresh</strong></td><td class="nowrap"><kbd>F5</kbd></td><td>Looks at the document and all of its images on disk again, and redraws the preview. The button at the top of the Preview pane does the same. LandMark notices most changes by itself, so this is for when it hasn't, as can happen on some network drives. If the document changed and you have unsaved changes, it asks before replacing anything.</td></tr>
           <tr><td><strong>Always on Top</strong></td><td class="nowrap"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Keeps the window above other apps, so you can read a document while you work in another program. The pin at the right end of the menu bar does the same, and is filled while it's on. Each window has its own setting, and a new window starts with it off.</td></tr>
         </tbody>
       </table></div>
@@ -491,6 +492,9 @@
       <h3>Pictures from your PC</h3>
       <p>Write <code>![Site plan](images/site-plan.png)</code> to show a picture. A path like that one is relative to the
         document's folder, so a new document needs saving first. A full path such as <code>C:\Projects\photo.jpg</code> works too.</p>
+      <p>You can write the path before the picture exists. It shows as a broken image until you put the file there, and then
+        appears by itself within a few seconds. Replacing or deleting a picture updates the preview the same way. Refresh
+        (<kbd>F5</kbd>) checks right away, and the status bar says if any pictures weren't found.</p>
     </section>
 
     <!-- 8 -->
@@ -595,6 +599,8 @@ Next steps follow.</code></pre>
             <td>Unsaved changes. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save. It also shows when the file was deleted or moved, because the text then only exists in LandMark.</td></tr>
           <tr><td class="sym"><span class="g yellow">&#xE72C;</span></td><td>Markdown header (Preview header in Preview Only)</td>
             <td>The file was changed outside LandMark. Click to reload it.</td></tr>
+          <tr><td class="sym"><span class="g" style="font-size:17px">&#xE72C;</span></td><td>Preview header</td>
+            <td>Click to check the document and its images on disk again (<kbd>F5</kbd>). In Preview Only, the yellow reload button takes its place when the file has changed.</td></tr>
           <tr><td class="sym"><span class="g yellow">&#xEA3C;</span></td><td>Beside the reload button</td>
             <td>The file was changed outside LandMark and you have unsaved changes. Click to merge the two.</td></tr>
           <tr><td class="sym"><span class="line-marker"></span></td><td>Left edge of the preview, in Split view</td>
@@ -646,6 +652,7 @@ Next steps follow.</code></pre>
           <tr><td>Replaced <em>n</em> matches</td><td>After Replace All.</td></tr>
           <tr><td>Nothing to replace: "<em>text</em>" wasn't found</td><td>Replace All found no matches.</td></tr>
           <tr><td>Reloaded <em>name</em></td><td>After a reload. If you had unsaved changes, it adds that <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings them back.</td></tr>
+          <tr><td>Refreshed <em>name</em></td><td>After Refresh. It adds <em>Image not found: path</em>, or how many weren't found, if the document has pictures that aren't there.</td></tr>
           <tr><td>Merged the changes to <em>name</em> with yours. Ctrl+Z undoes the merge.</td><td>After a merge with no lines to choose.</td></tr>
           <tr><td>Link target not found: <em>path</em></td><td>A link in the preview points to a file or folder that doesn't exist.</td></tr>
           <tr><td>Save the document first: relative links start from its folder</td><td>A relative link in a new, unsaved document.</td></tr>
@@ -745,7 +752,7 @@ Next steps follow.</code></pre>
           <tr><td>Outline</td><td class="nowrap"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Match case</td><td class="nowrap"><kbd>Alt</kbd>+<kbd>C</kbd></td></tr>
           <tr><td>Word Wrap</td><td class="nowrap"><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Whole words only</td><td class="nowrap"><kbd>Alt</kbd>+<kbd>W</kbd></td></tr>
           <tr><td>Zoom in / out / reset</td><td class="nowrap"><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Close the Find bar</td><td class="nowrap"><kbd>Esc</kbd></td></tr>
-          <tr><td>Always on Top</td><td class="nowrap"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td></td><td></td></tr>
+          <tr><td>Always on Top</td><td class="nowrap"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Refresh</td><td class="nowrap"><kbd>F5</kbd></td></tr>
         </tbody>
       </table></div>
     </section>

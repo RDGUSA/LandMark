@@ -58,6 +58,12 @@ public partial class MainWindow : Window
     private Action? _pendingNotice;     // a notice about the file waiting for this window to be active
     private bool _noticeShowing;
 
+    // Changes to the document's images (see "Images in the preview" below).
+    private readonly DispatcherTimer _imageTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private Dictionary<string, string> _previewImages = [];   // each local image in the page: its full path and the URL it has there
+    private bool _checkingImages;
+    private int _imageRefresh;          // goes up with each Refresh, so every image gets a new URL and is read again
+
     public MainWindow(string? startupFile = null)
     {
         InitializeComponent();
@@ -92,8 +98,13 @@ public partial class MainWindow : Window
             _diskCheckTimer.Stop();
             CheckFileOnDisk();
         };
-        // A notice that arrived while another program (or one of this window's dialogs) was in front.
-        Activated += (_, _) => Dispatcher.BeginInvoke(ShowPendingNotice);
+        _imageTimer.Tick += (_, _) => CheckImages();
+        Activated += (_, _) =>
+        {
+            CheckImages();   // coming back from adding images in File Explorer, say
+            // A notice that arrived while another program (or one of this window's dialogs) was in front.
+            Dispatcher.BeginInvoke(ShowPendingNotice);
+        };
         Editor.SelectionChanged += (_, _) =>
         {
             _editorSelectionFromPreview = _selectingFromPreview;
@@ -321,6 +332,7 @@ public partial class MainWindow : Window
         _watcher?.Dispose();
         _watcher = null;
         _diskCheckTimer.Stop();
+        _imageTimer.Stop();
         base.OnClosed(e);
     }
 
@@ -957,6 +969,33 @@ public partial class MainWindow : Window
     /// </summary>
     private void ToggleTopmost_Executed(object sender, ExecutedRoutedEventArgs e) => Topmost = !Topmost;
 
+    /// <summary>
+    /// Looks at everything on disk again: the document, and all of its images. LandMark notices most changes by
+    /// itself, so this is for when it didn't (some network drives don't report changes), or just to be sure.
+    /// </summary>
+    private void Refresh_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        _imageRefresh++;
+        _previewTimer.Stop();
+        var blocks = MarkdownParser.Parse(Editor.Text);
+        RefreshPreview(blocks);
+        if (_outlineOpen) UpdateOutline(blocks);
+        UpdateWordCount();
+
+        var missing = _previewImages.Where(image => image.Value == MissingImageUrl(image.Key)).Select(image => image.Key).ToList();
+        FlashStatus(missing.Count switch
+        {
+            0 => $"Refreshed {DocumentName}",
+            1 => $"Refreshed {DocumentName}. Image not found: {missing[0]}",
+            _ => $"Refreshed {DocumentName}. {missing.Count} images not found",
+        });
+
+        // With nothing unsaved to lose, refreshing is answer enough; otherwise ask, even after an earlier Not now.
+        if (!_isDirty && ChangedOnDisk()) ReloadFromDisk();
+        else if (_diskChanged) NotifyWhenActive(AskToReload);
+        else CheckFileOnDisk();
+    }
+
     // ---- Format menu ----
 
     private void FormatMenu_SubmenuOpened(object sender, RoutedEventArgs e)
@@ -1466,7 +1505,7 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// The preview is a data: page, so it has no folder for relative image paths and can't load file: URLs.
-    /// Local images get a URL on this made-up host instead (see PreviewImageUrl), which Preview_WebResourceRequested
+    /// Local images get a URL on this made-up host instead (see LocalImageUrl), which Preview_WebResourceRequested
     /// answers from disk. The .example domain is reserved, so it can never be a real site.
     /// </summary>
     private const string LocalImageHost = "https://local-image.landmark.example/";
@@ -1483,12 +1522,17 @@ public partial class MainWindow : Window
         [".ico"] = "image/x-icon",
     };
 
+    // ---- Images in the preview ----
+    // The page shows each local image as it was when its URL was made, so the images are looked at again every couple
+    // of seconds, and one that's been added, replaced or deleted gets a new URL. This looks at the files themselves
+    // rather than using a FileSystemWatcher like the document's: the images can be in several folders, or in one that
+    // doesn't exist yet, network drives don't always report changes, and a watched folder's parents can't be renamed.
+
     /// <summary>
-    /// A local image's preview URL: relative paths are relative to the document's folder (so an unsaved document
-    /// can only show absolute paths). The file's last-write time is in the URL, so an image that's been
-    /// replaced on disk shows the new one on the next refresh, while unchanged ones come from the browser's cache.
+    /// The full path of an image in the document, or null if it isn't a local image the preview can show. Relative
+    /// paths are relative to the document's folder, so an unsaved document can only show absolute ones.
     /// </summary>
-    private string? PreviewImageUrl(string url)
+    private string? LocalImagePath(string url)
     {
         try
         {
@@ -1496,21 +1540,76 @@ public partial class MainWindow : Window
             if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
             {
                 if (!uri.IsFile) return null;   // some other scheme (data:, mailto:...)
-                path = uri.LocalPath;
+                path = Path.GetFullPath(uri.LocalPath);
             }
             else
             {
                 if (Path.GetDirectoryName(_currentPath) is not { Length: > 0 } folder) return null;
                 path = Path.GetFullPath(Path.Combine(folder, Uri.UnescapeDataString(url)));   // %20 for spaces, as on GitHub
             }
-
-            if (!ImageTypes.ContainsKey(Path.GetExtension(path))) return null;
-            long version = File.Exists(path) ? File.GetLastWriteTimeUtc(path).Ticks : 0;   // a missing file shows as a broken image
-            return string.Create(CultureInfo.InvariantCulture, $"{LocalImageHost}{Uri.EscapeDataString(path)}?v={version}");
+            return ImageTypes.ContainsKey(Path.GetExtension(path)) ? path : null;
         }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
             return null;
+        }
+    }
+
+    /// <summary>The URL of an image that isn't there, which shows as a broken image.</summary>
+    private static string MissingImageUrl(string path) => $"{LocalImageHost}{Uri.EscapeDataString(path)}?v=0";
+
+    /// <summary>
+    /// An image's preview URL. The file's last-write time and size are in it, so a replaced image gets a new one,
+    /// while unchanged ones come from the browser's cache. An image another program is still writing keeps the URL it
+    /// has (shown) until it's finished, so a half-copied picture is never shown.
+    /// </summary>
+    private static string LocalImageUrl(string path, string? shown, int refresh)
+    {
+        try
+        {
+            var file = new FileInfo(path);
+            if (!file.Exists) return MissingImageUrl(path);
+
+            string url = string.Create(CultureInfo.InvariantCulture,
+                $"{LocalImageHost}{Uri.EscapeDataString(path)}?v={file.LastWriteTimeUtc.Ticks}-{file.Length}-{refresh}");
+            if (url != shown)
+                using (file.Open(FileMode.Open, FileAccess.Read, FileShare.Read)) { }   // fails while it's being written
+            return url;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return shown ?? MissingImageUrl(path);
+        }
+    }
+
+    /// <summary>
+    /// Looks at the page's images on disk (off the UI thread, since a network drive can be slow to answer), and gives
+    /// those that have changed their new URL. Only those images change, so the scroll position and selection stay.
+    /// </summary>
+    private async void CheckImages()
+    {
+        if (_checkingImages || _previewImages.Count == 0 || WindowState == WindowState.Minimized) return;
+
+        _checkingImages = true;
+        try
+        {
+            var shown = _previewImages.ToList();
+            int refresh = _imageRefresh;
+            var current = await Task.Run(() => shown.ConvertAll(image => LocalImageUrl(image.Key, image.Value, refresh)));
+
+            var changes = new Dictionary<string, string>();   // the URL in the page, and the new one
+            for (int i = 0; i < shown.Count; i++)
+            {
+                var (path, url) = shown[i];
+                // The page may have been refreshed meanwhile, with other images or newer URLs.
+                if (current[i] == url || !_previewImages.TryGetValue(path, out string? now) || now != url) continue;
+                _previewImages[path] = changes[url] = current[i];
+            }
+            if (changes.Count > 0) RunPreviewScript($"swapImages({JsonSerializer.Serialize(changes)})");
+        }
+        finally
+        {
+            _checkingImages = false;
         }
     }
 
@@ -1567,7 +1666,13 @@ public partial class MainWindow : Window
     /// <summary>Swaps the page's body (rather than reloading), which keeps the scroll position and avoids a flash.</summary>
     private Task SetPreviewContentAsync(IReadOnlyList<Block> blocks)
     {
-        string fragment = EmailHtml.Fragment(blocks, _style, sourceLines: true, localImage: PreviewImageUrl);
+        var shown = _previewImages;
+        _previewImages = [];
+        string fragment = EmailHtml.Fragment(blocks, _style, sourceLines: true, localImage: url =>
+            LocalImagePath(url) is { } path
+                ? _previewImages[path] = LocalImageUrl(path, shown.GetValueOrDefault(path), _imageRefresh)
+                : null);
+        _imageTimer.IsEnabled = _previewImages.Count > 0;
         return Preview.CoreWebView2?.ExecuteScriptAsync($"setContent({JsonSerializer.Serialize(fragment)})") ?? Task.CompletedTask;
     }
 
@@ -2094,6 +2199,8 @@ public partial class MainWindow : Window
 
         EditorReloadButton.Visibility = _diskChanged && editorShown ? Visibility.Visible : Visibility.Collapsed;
         PreviewReloadButton.Visibility = _diskChanged && !editorShown ? Visibility.Visible : Visibility.Collapsed;
+        // In Preview Only the yellow reload button takes the plain refresh button's place.
+        PreviewRefreshButton.Visibility = PreviewReloadButton.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
         EditorMergeButton.Visibility = canMerge && editorShown ? Visibility.Visible : Visibility.Collapsed;
         PreviewMergeButton.Visibility = canMerge && !editorShown ? Visibility.Visible : Visibility.Collapsed;
     }

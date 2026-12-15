@@ -34,6 +34,7 @@
         <CommandBinding Command="local:AppCommands.ZoomIn" Executed="ZoomIn_Executed"/>
         <CommandBinding Command="local:AppCommands.ZoomOut" Executed="ZoomOut_Executed"/>
         <CommandBinding Command="local:AppCommands.ZoomReset" Executed="ZoomReset_Executed"/>
+        <CommandBinding Command="local:AppCommands.Refresh" Executed="Refresh_Executed"/>
         <CommandBinding Command="local:AppCommands.ToggleTopmost" Executed="ToggleTopmost_Executed"/>
         <CommandBinding Command="local:AppCommands.CustomizeStyles" Executed="CustomizeStyles_Executed"/>
         <CommandBinding Command="local:AppCommands.SetDefaultStyle" Executed="SetDefaultStyle_Executed"/>
@@ -160,6 +161,20 @@
                 <Setter.Value>
                     <DataTemplate>
                         <TextBlock Style="{StaticResource Icon}" FontSize="14" FontWeight="Bold" Text="&#xEA3C;" Foreground="#E5A800"/>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- The same glyph in the header's own gray, always there in the preview header: look at the files again. -->
+        <Style x:Key="RefreshButton" TargetType="Button" BasedOn="{StaticResource ReloadButton}">
+            <Setter Property="Visibility" Value="Visible"/>
+            <Setter Property="Content" Value="Refresh"/>
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Style="{StaticResource Icon}" FontSize="14" Text="&#xE72C;"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
                     </DataTemplate>
                 </Setter.Value>
             </Setter>
@@ -411,6 +426,11 @@
                     </MenuItem>
                     <MenuItem Header="_Reset Zoom" Command="local:AppCommands.ZoomReset">
                         <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE71E;"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="Re_fresh" Command="local:AppCommands.Refresh"
+                              ToolTip="Check the document and its images on disk again, and redraw the preview">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource Icon}" Text="&#xE72C;"/></MenuItem.Icon>
                     </MenuItem>
                     <Separator/>
                     <!-- One-way: the click's own check flip is replaced by the command's result as soon as it runs. -->
@@ -720,6 +740,8 @@
                             <!-- Shown here instead of in the editor header only in Preview Only. -->
                             <Button x:Name="PreviewMergeButton" Style="{StaticResource MergeButton}" Click="Merge_Click"/>
                             <Button x:Name="PreviewReloadButton" Style="{StaticResource ReloadButton}" Click="Reload_Click"/>
+                            <Button x:Name="PreviewRefreshButton" Style="{StaticResource RefreshButton}" Command="local:AppCommands.Refresh"
+                                    ToolTip="Refresh: check the document and its images on disk again (F5)"/>
                             <TextBlock x:Name="WordCountText" Style="{StaticResource CardSubtitle}"/>
                             <TextBlock Style="{StaticResource CardSubtitle}" Text="|" Margin="8,0"/>
                             <TextBlock x:Name="PreviewStyleText" Style="{StaticResource CardSubtitle}" ToolTip="Change it from the Format menu"/>
